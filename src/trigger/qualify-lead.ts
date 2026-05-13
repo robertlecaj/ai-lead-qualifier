@@ -1,6 +1,6 @@
 import { schemaTask, metadata } from "@trigger.dev/sdk";
 import { z } from "zod";
-import OpenAI from "openai";
+import Anthropic from "@anthropic-ai/sdk";
 import { buildPrompt, type LeadData } from "../../tools/formatters";
 import { validateScores, type QualificationResult } from "../../tools/scoring";
 
@@ -33,18 +33,14 @@ export const qualifyLeadTask = schemaTask({
     metadata.set("step", "analyzing");
     metadata.set("progress", 30);
 
-    const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-    const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
-      messages: [
-        {
-          role: "system",
-          content:
-            "You are an expert sales analyst. Return ONLY valid JSON, no markdown, no code fences.",
-        },
-        { role: "user", content: prompt },
-      ],
+    const completion = await anthropic.messages.create({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2048,
+      system:
+        "You are an expert sales analyst. Return ONLY valid JSON, no markdown, no code fences.",
+      messages: [{ role: "user", content: prompt }],
       temperature: 0.3,
     });
 
@@ -52,7 +48,9 @@ export const qualifyLeadTask = schemaTask({
     metadata.set("progress", 70);
 
     // Step 3: Parse and validate
-    const responseText = completion.choices[0]?.message?.content?.trim();
+    const firstBlock = completion.content[0];
+    const responseText =
+      firstBlock?.type === "text" ? firstBlock.text.trim() : undefined;
     if (!responseText) {
       throw new Error("No response from AI model");
     }

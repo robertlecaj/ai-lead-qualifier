@@ -141,7 +141,7 @@ export default function Home() {
               Model online
             </span>
             <span className="text-stone-800">|</span>
-            <span>GPT-4o-mini</span>
+            <span>Claude Sonnet</span>
             <span className="text-stone-800">|</span>
             <span>~10s analysis</span>
           </div>
